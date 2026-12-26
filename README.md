@@ -10,6 +10,15 @@ auto-map and saved games. Win it, and it makes new random dungeons. It is the ME
 version of DarkDelve X16, which came from DarkDelve 64, a Commodore 64 cartridge game. The code
 was written by Claude, an AI, working with the game's designer.
 
+The original motivation was to make a C64 Dungeon Master like game I tried to keep
+it within 1 disk or 1 cartridge so that's the original limits.  Then I decided to 
+have Claude port it to X16 so to make things go quicker I used a bunch of AI
+services to make sprites and bought a sound pack and had to edit them some 
+to get what I was wanting to see.  I stumbled on the Raycaster demo and had 
+Claude change out the character based rendering walls to graphics.  This is the port from
+the X16 Commander version to the Mega65.  It has been
+an interesting venture into my AI learning experience.
+
 ## Playing
 
 The finished game is `game\darkdelve_m65.d81`, a disk image that starts by itself; nothing needs
