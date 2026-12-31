@@ -1,7 +1,7 @@
 ; ===========================================================================
 ;  CAST - the 3D view: textured walls, ray cast from the party's square
 ; ===========================================================================
-; As in C:
+; or from a place on the way to it (glide.asm: gl_p). As in C:
 ;   copy the empty view, floor and ceiling;
 ;   for (c = 0; c < 192; c++) {
 ;       for (r = ray[c]; !solid(grid[r->square]); r++)
@@ -27,15 +27,20 @@ cast_view
         lda lv_pal              ; its colours: by level and torchlight
         ora dark
         sta pal_new
-        jsr cast_grid
-        stz anim_on
+        lda gl_p
+        bmi +
+        jsr gl_grid
+        bra ++
++       jsr cast_grid
++       stz anim_on
         lda #<AT_BG             ; floor and ceiling
         sta dl_s
         lda #>AT_BG
         sta dl_s+1
-        lda #`AT_BG
+        lda v_bank
+        inc a
         sta dl_sb
-        lda #$80
+        lda v_mb
         sta dl_sm
         stz dl_dm
         stz dl_cmd
@@ -54,9 +59,9 @@ cast_view
         stz ccol
 
 _col    ldx ccol
-        lda ray_lo,x
+        lda RAYBUF,x
         sta rp
-        lda ray_hi,x
+        lda RAYBUF+192,x
         sta rp+1
         stz cnsp
         ldy #0
@@ -181,9 +186,9 @@ _over   dec cnsp                ; the squares passed, far to near
         lda cl_s
         ora sp_far,x            ; (0-63: near is more)
         sta cl_s
-        lda #`AT_ALT
+        lda v_bank
         sta cl_sb
-        lda #$80
+        lda v_mb
         sta cl_sm
         stz cl_slo
         lda #1
@@ -213,7 +218,7 @@ _next   inc ccol
         jmp _col
 +       rts
 alt_pg  .byte $00, $30, $60, $90
-        .cerror AT_ALT != 0
+        .cerror AT_ALT != 0 || AT_BG != $10000
 
 ; column cx of texture ctex, as high as cq says, in column ccol of the view
 tex_col ldx cq
@@ -318,16 +323,8 @@ _row    ldx cgd                 ; from the party's column to the left end
         inc cgn
         ldx cgi
 _sq     lda (cgp),z             ; (squares off the map are behind its walls:
-        tay                     ; whatever is read there is never looked at)
-        and #$0f
-        cmp #T_LOCKED
-        beq _lock
-        cmp #T_SWITCH
-        beq _lever
-        ora anim                ; 16 every other half second
-        tay
-        lda cg_kind,y
-_put    sta cgrid,x
+        jsr cell_kind           ; whatever is read there is never looked at)
+        sta cgrid,x
         inx
         lda cgp
         clc
@@ -353,22 +350,6 @@ _put    sta cgrid,x
 _end    lda #$ff                ; the end of a ray
         sta cgrid+GEND
         rts
-_lock   tya                     ; the lock has its key's colour
-        lsr a
-        lsr a
-        lsr a
-        lsr a
-        and #3
-        clc
-        adc #$81
-        bra _put
-_lever  tya
-        and #F_UP
-        beq +
-        lda #$8c                ; the lever is up
-        bra _put
-+       lda #$88
-        bra _put
 _delta  tya                     ; XA = Y * 32 + X, for steps of -1, 0, 1
         bmi _up
         beq _flat
@@ -384,6 +365,35 @@ _flat   txa
         bpl +
         dex
 +       rts
+
+; A = how to draw map byte A (KIND in tools\build_cast.py). Keeps X
+cell_kind
+        tay
+        and #$0f
+        cmp #T_LOCKED
+        beq _lock
+        cmp #T_SWITCH
+        beq _lever
+        ora anim                ; 16 every other half second
+        tay
+        lda cg_kind,y
+        rts
+_lock   tya                     ; the lock has its key's colour
+        lsr a
+        lsr a
+        lsr a
+        lsr a
+        and #3
+        clc
+        adc #$81
+        rts
+_lever  tya
+        and #F_UP
+        beq +
+        lda #$8c                ; the lever is up
+        rts
++       lda #$88
+        rts
 
 ; the palette for pal_new: from the interrupt, with the new view
 cast_pal

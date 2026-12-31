@@ -342,10 +342,10 @@ handle_key
 keytab  .byte $57,$91,$53,$11,$41,$44,$51,$9d,$45,$1d
         .byte $31,$32,$33,$34,$85,$86,$87,$88
         .byte $5a,$58,$43,$56,$42,$4e,$0d,$14
-        .byte $20,$47,$49,$52,$4b,$4c,$48,KEY_ALL
+        .byte $20,$47,$49,$52,$4b,$4c,$48,KEY_ALL,$50
 NKEYS = * - keytab
 NSTEP = 10                      ; the first ones move or turn the party
-keyaddr = [k_fwd, k_fwd, k_back, k_back, k_sleft, k_sright, k_tleft, k_tleft, k_tright, k_tright, k_atk1, k_atk2, k_atk3, k_atk4, k_c1, k_c2, k_c3, k_c4, k_r1, k_r2, k_r3, k_r4, k_r5, k_r6, cast, clear_runes, interact, do_get, inventory, k_rest, k_save, k_load, help_screen, k_all]
+keyaddr = [k_fwd, k_fwd, k_back, k_back, k_sleft, k_sright, k_tleft, k_tleft, k_tright, k_tright, k_atk1, k_atk2, k_atk3, k_atk4, k_c1, k_c2, k_c3, k_c4, k_r1, k_r2, k_r3, k_r4, k_r5, k_r6, cast, clear_runes, interact, do_get, inventory, k_rest, k_save, k_load, help_screen, k_all, k_glide]
 keylo   .byte <(keyaddr-1)
 keyhi   .byte >(keyaddr-1)
 
@@ -394,6 +394,18 @@ k_all   ldx #0
         rts
 all_n   .byte 0
 all_h   .byte 0
+k_glide lda gl_off              ; gliding on or off (glide.asm)
+        eor #1
+        sta gl_off
+        beq +
+        lda #<s_glide0
+        ldy #>s_glide0
+        jmp msg
++       lda #<s_glide1
+        ldy #>s_glide1
+        jmp msg
+s_glide0 .null "GLIDING IS OFF."
+s_glide1 .null "GLIDING IS ON."
 k_c1    lda #0
         beq setcaster
 k_c2    lda #1
@@ -441,6 +453,7 @@ k_rest  lda #1
         .include "boss.asm"
         .include "things.asm"
         .include "cast.asm"
+        .include "glide.asm"
         .include "../gen/m65.asm"
 
 low_end

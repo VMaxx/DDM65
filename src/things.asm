@@ -16,15 +16,11 @@ NSLOT   = 15                    ; 0-2 monsters: ahead, left, right. 3-5 items:
                                 ; at a chest 6-14 are up to 3 items before it
 
 draw_things
-        lda #$ff
+        jsr clear_slots
         sta monvis
-        ldx #NSLOT-1
--       sta s_d,x               ; empty
-        stz s_dy,x
-        dex
-        bpl -
         jsr find_monsters
         jsr find_items
+draw_slots
         lda #3                  ; far to near
         sta th_d
 _d      ldy #NSLOT-1
@@ -42,6 +38,15 @@ _s      ldx s_ord,y
         rts
 ; at the same distance, front to back: monsters, items, chests
 s_ord   .byte 0, 1, 2, 12, 13, 14, 9, 10, 11, 6, 7, 8, 3, 4, 5
+
+clear_slots                     ; (A = $ff)
+        lda #$ff
+        ldx #NSLOT-1
+-       sta s_d,x               ; empty
+        stz s_dy,x
+        dex
+        bpl -
+        rts
 
 ; ---------------------------------------------------------------------------
 find_monsters
@@ -275,34 +280,19 @@ _rot    lda tmp0
         ldx th_i
         bcc _next
         ldy th_col
-        lda th_d
-        sta ibest,y
-        lda o_type,x
-        sta s_pic+3,y           ; (the item, for now)
-        lda #0
-        sta s_pic+6,y
-        sta s_pic+9,y
-        sta s_pic+12,y
-        lda th_x
-        sta s_x+3,y
+        jsr pile_new
         bra _next
-_pile   lda s_pic+9,y           ; one more in front, the others move up
-        sta s_pic+12,y
-        lda s_pic+6,y
-        sta s_pic+9,y
-        lda o_type,x
-        sta s_pic+6,y
-        jsr is_chest
-        bne _next
-        lda s_pic+3,y           ; a chest: change places with the first
-        sta s_pic+6,y
-        lda o_type,x
-        sta s_pic+3,y
+_pile   jsr pile_add
 _next   dex
         cpx #$ff
         beq +
         jmp _obj
-+       ldx #2                  ; the slots
++
+        ; (runs on)
+
+; the pictures and places of what pile_new and pile_add have found
+item_slots
+        ldx #2                  ; the slots
 _col    lda ibest,x
         cmp #4
         beq _nextc
@@ -405,8 +395,42 @@ is_chest                        ; Z = 1 if item A is a chest
 +       rts
 
 ; ---------------------------------------------------------------------------
+; item X is the first in column Y, th_d away with its middle at th_x
+pile_new
+        lda th_d
+        sta ibest,y
+        lda o_type,x
+        sta s_pic+3,y           ; (the item, for now)
+        lda #0
+        sta s_pic+6,y
+        sta s_pic+9,y
+        sta s_pic+12,y
+        lda th_x
+        sta s_x+3,y
+        rts
+; one more in front, the others move up
+pile_add
+        lda s_pic+9,y
+        sta s_pic+12,y
+        lda s_pic+6,y
+        sta s_pic+9,y
+        lda o_type,x
+        sta s_pic+6,y
+        jsr is_chest
+        bne +
+        lda s_pic+3,y           ; a chest: change places with the first
+        sta s_pic+6,y
+        lda o_type,x
+        sta s_pic+3,y
++       rts
+
+; ---------------------------------------------------------------------------
 ; slot X into the view
 draw_slot
+        lda gl_p
+        bmi +
+        jmp gl_slot             ; on the way: scaled (glide.asm)
++
         lda s_fl,x
         sta th_fl
         lda s_x,x
@@ -490,7 +514,13 @@ _next   lda th_p                ; the picture's next column
         bne _col
         dec cl_tr
 _r      rts
-_flash  lda th_p                ; just hit: in white
+_flash  ldx th_n                ; just hit: in white
+        jsr flash_col
+        bra _draw
+
+; X lines of the picture's column at th_p in white: the source for cl
+flash_col
+        lda th_p
         sta gq
         lda th_p+1
         sta gq+1
@@ -498,6 +528,7 @@ _flash  lda th_p                ; just hit: in white
         sta gq+2
         lda #$08
         sta gq+3
+        stx tmp0
         ldy #0
 -       tya
         taz
@@ -506,7 +537,7 @@ _flash  lda th_p                ; just hit: in white
         lda flashcol,x
         sta flbuf,y
         iny
-        cpy th_n
+        cpy tmp0
         bne -
         ldz #0
         lda #<flbuf
@@ -515,4 +546,4 @@ _flash  lda th_p                ; just hit: in white
         sta cl_s+1
         stz cl_sb
         stz cl_sm
-        bra _draw
+        rts

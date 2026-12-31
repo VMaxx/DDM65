@@ -320,6 +320,7 @@ resume_screen
 ; full-screen text page on SCREEN2
 full_on lda #1
         sta fullscreen
+        stz gl_on
         lda #>SCREEN2
         sta scrhi
         ldx #0

@@ -6,7 +6,8 @@
       --emulator PATH  --opts '...'  more options for it
 
 Words: a character, SPACE RETURN DEL F1 F3 F5 F7, wait:n (n/50 s, at most 250), snap (a picture),
-go:LEVEL,X,Y,N|E|S|W[,TORCH 0-255], die, win. The first SPACE leaves the splash picture, the
+go:LEVEL,X,Y,N|E|S|W[,TORCH 0-255], die, win,
+hold:n (every step and turn stays at picture n, 1-11, of the way; 0: as always). The first SPACE leaves the splash picture, the
 second the credits, the third starts a game.
 
 The emulator saves its picture when the program ends it, so every snap is a run of its own, with the
@@ -40,6 +41,8 @@ def script(words, wait):
             b += bytes([1, 0xf2, 0, int(m[1]) - 1, 0, int(m[2]), 0, int(m[3]), 0, 'NESW'.index(m[4]), 0, int(m[5] or 255), 45, 0])
         elif w.startswith('wait:'):
             b += bytes([int(w[5:]), 0])
+        elif w.startswith('hold:'):
+            b += bytes([1, 0xf3 + int(w[5:])])
         elif w in ('die', 'win'):
             b += bytes([1, 0xf0 + (w == 'win')])
         else:

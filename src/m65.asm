@@ -71,6 +71,7 @@ start
         jsr sid_init
         jsr tv_init
         jsr tex_init
+        jsr glide_init          ; (glide.asm)
         lda #$5a
         sta rngA
         lda #$c3
@@ -159,14 +160,15 @@ il_db   .byte 0, 0, 0, 0
 cl      .byte $0b, $80
 cl_sm   .byte $80, $81, 0, $82
 cl_slo  .byte 0, $83            ; texels from line to line, * 256
-cl_shi  .byte 1, $85, 8, $86, 0
+cl_shi  .byte 1, $85
+cl_st   .byte 8, $86, 0
 cl_tr   .byte 6, 0
 cl_cmd  .byte 0
 cl_n    .word 0
 cl_s    .word 0
 cl_sb   .byte 0
 cl_d    .word 0
-        .byte 4, 0, 0, 0
+cl_db   .byte 4, 0, 0, 0
         .cerror (>dma_lists) != (>*), "the DMA lists must be in one page"
 
 ; X = column of the view, A = line: cl_d. Keeps X
@@ -225,7 +227,8 @@ fl_read ldx #1                  ; (dl_s to dl_d, from attic RAM)
         rts
 
 ; the rays to where the view wants them: a saved game may have been there
-rays_in lda #<RAY_SRC
+rays_in stz gl_rays
+        lda #<RAY_SRC
         sta FL_FL
         lda #>RAY_SRC
         sta FL_FL+1
@@ -1034,9 +1037,11 @@ _no     ply
         rts
 +       cmp #$ff
         beq _end
+        cmp #$f3
+        bcs _hold
         ldx #$ff                ; $f0: the party is dead, $f1: it has won,
         txs
-        cmp #$f1                ; $f2: go to level, x, y, facing, torch; $f3: health of all
+        cmp #$f1                ; $f2: go to level, x, y, facing, torch; $f3 + n: glides stay at picture n
         bcc _dead
         beq _won
         jsr _more
@@ -1054,6 +1059,10 @@ _no     ply
         sta p_light
         cli
         jmp start_game
+_hold   sbc #$f3
+        sta gl_hold
+        lda #0
+        rts
 _dead   jmp game_over
 _won    jmp win_game
 _more   ldy #1                  ; the next number (each has a filler before it)

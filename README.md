@@ -53,9 +53,11 @@ one saved game. Do not write other files to this disk, and keep a copy of the or
 | `I` | inventory: `W/S` select, `U` use, `E` equip, `D` drop, `T` take, `I` leave |
 | `R` | rest (any key wakes) |
 | `K` / `L` | save / load |
+| `P` | gliding on or off |
 | `H` | help and the list of spells |
 
-Walk into stairs to use them.
+Steps and turns glide from square to square. `P` turns that off and on again; it is on whenever the
+game starts. Walk into stairs to use them.
 
 Watch your step: some plates in the floor set off arrows or poison gas, and a few traps
 cannot be seen. Poisoned heroes have green HP, which does not heal by itself: use a red
@@ -137,10 +139,15 @@ copies of the SID registers, in ordinary RAM; `m65.asm` shows and plays them.
   draws each column, scaling it as it copies.
 - **Monsters and items** (`things.asm`): drawn into the same hidden view by DMA, one job a
   column, leaving out the transparent dots. No hardware sprites.
-- **Speed**: about 4 to 6 ms for a new view, measured in the emulator. A step still takes 240 ms, as on
+- **Gliding** (`glide.asm`): a step or turn shows 11 pictures on the way, one a tick, in the time it takes
+  anyway. They come from 33 fixed places, whose rays are worked out in advance (`tools\build_glide.py`).
+  Their floors would not fit on the disk, so the game draws them when it starts, which takes 4 seconds. Monsters
+  and items are scaled to their distance. If a machine is too slow, pictures are left out, not time added.
+- **Speed**: about 4 to 6 ms for a new view, measured in the emulator, also while gliding. A step still takes 240 ms, as on
   every version (`STEP_TIME` in `main.asm`).
 - **Attic RAM**: pictures, textures, palettes, levels and songs in the first megabyte, the recorded
-  sounds in the second (`tools\build_m65.py`).
+  sounds in the second (`tools\build_m65.py`), the stretched textures and the glide's tables in the third, its
+  floors and rays in the other five. All 8 MB are in use.
 - **Disk** (`f011.asm`, `boot.asm`): one small program and a packed stream of sectors, made by
   `tools\make_d81.py`. The game drives the floppy controller itself. After loading, the disk is
   only needed for saving, loading and the note that random dungeons are open. To the MEGA65's own
@@ -154,8 +161,8 @@ copies of the SID registers, in ordinary RAM; `m65.asm` shows and plays them.
 
 The view uses the raycasting method from JeffreyH's X16 raycaster demo, posted on
 the [Commander X16 forum](https://cx16forum.com/forum/viewtopic.php?p=8443); the code and the
-textures are DarkDelve's own. The party moves a square and turns 90 degrees at a time, always in the
-middle of a square, so `tools\build_cast.py` works all the rays out beforehand. The view ends in
+textures are DarkDelve's own. The party moves a square and turns 90 degrees at a time, so
+`tools\build_cast.py` and `build_glide.py` work all the rays out beforehand. The view ends in
 darkness 3 squares ahead, 2 when half the torch is gone and 1 when it is out.
 
 ## Walls and floors
@@ -183,7 +190,8 @@ The fountain, shrine and teleporter move: while one is in view, the game changes
 between `fountain.png` and `fountain2.png` and so on every half second
 (`ANIM_TIME` in `src\main.asm`). Without its second file a picture stands still.
 
-The pit is drawn by `flat_pictures` in `tools\build_cast.py`.
+The pit is drawn by `flat_pictures` in `tools\build_cast.py`, and while gliding by `pit_walls` and
+`pits` in `tools\build_glide.py`.
 
 `tools\draw_walls.py` drew the originals. It makes only the missing files, or
 the ones you name (`draw_walls.py door gate`), which **writes over** what you

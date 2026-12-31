@@ -19,7 +19,7 @@ PROG = os.environ.get('DD_PROG', 'ddm65')       # the name of the assembled prog
 SEC = 512
 SAVE_SEC, UNLOCK_SEC = 1580, 1579               # the last track: as in src\m65.inc
 DIR, NEXT = 780, 820                            # physical track 39: the directory, then AUTOBOOT.C65
-ATTIC, SAMPLES = 0x8000000, 0x8100000
+ATTIC, SAMPLES, GLIDE = 0x8000000, 0x8100000, 0x8280000
 
 
 def pack(d, search=True):
@@ -125,6 +125,7 @@ def main():
     s += b'\0\0\0\xfe'
     part(ATTIC, packed('attic.bin', gen('attic.bin')))
     part(SAMPLES, packed('samples.bin', gen('samples.bin')))
+    part(GLIDE, packed('glide.bin', gen('glide.bin')))
     part(0x4c000, pack(gen('chip.bin')))
     if len(sys.argv) > 2:
         part(ATTIC + 0xf0000, pack(open(sys.argv[2], 'rb').read()))

@@ -2,6 +2,7 @@
 
 Run after build_art.py. Writes
   gen\\attic.bin     megabyte $80: background, pictures, textures, palettes, levels, songs
+  gen\\glide.bin     megabyte $82, from $80000 on: what glide.asm needs (build_glide.py)
   gen\\samples.bin   megabyte $81: the recorded sounds
   gen\\chip.bin      64 bytes a character: the auto-map's 16 tiles
   gen\\rays.bin      the rays of the 192 columns, for $e000 in bank 0
@@ -19,6 +20,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_cast as bc                                                             # noqa: E402
+import build_glide                                                                  # noqa: E402
 import build_sound as bs                                                            # noqa: E402
 from artfile import monster_files                                                   # noqa: E402
 from walls import FIXED, RAMPS, load_all                                            # noqa: E402
@@ -143,13 +145,16 @@ def main():
 
     # rays, and how to draw a wall of each height: first line, lines, first texel, texels a line * 256.
     # The big textures' columns are stretched to 256 when the game starts (tex_init)
-    rays, rl = bytearray(), []
+    half = build_glide.HALF
+    rays, rl = bytearray(), []                              # first the 192 addresses: low bytes, high bytes
     for r in bc.rays():
-        rl.append(RAYS + len(rays))
+        rl.append(RAYS + 384 + len(rays))
         rays += r
+    rays = bytes(v & 255 for v in rl) + bytes(v >> 8 for v in rl) + rays
+    assert len(rays) <= 0x1f00
     open(os.path.join(GEN, 'rays.bin'), 'wb').write(rays)
     q = [(0, 0, 0, 0)]
-    for k, n in enumerate(bc.HALF[1:]):
+    for k, n in enumerate(half[1:]):
         size = 32 if k < bc.NMIP else 256
         step = size * 256 / (2 * n)
         q.append((64 - min(n, 64), 2 * min(n, 64), int((max(0, n - 64) + .5) * step / 256), round(step)))
@@ -159,9 +164,7 @@ def main():
     tab('cg_wide', bc.WIDE)
     tab('cg_kind', bc.KIND)
     tab('pal_lvl', [looks.index(t) * bc.DARKS for t in tints])
-    tab('ray_lo', [v & 255 for v in rl])
-    tab('ray_hi', [v >> 8 for v in rl])
-    tab('q_half', [min(64, n) for n in bc.HALF])
+    tab('q_half', [min(64, n) for n in half])
     tab('q_line', [v[0] for v in q])
     tab('q_cnt', [v[1] for v in q])
     tab('q_first', [v[2] for v in q])
@@ -170,6 +173,8 @@ def main():
     tab('open64', np.where(on.all(0), 0, 5))
     tab('open32', np.where(on2.all(0), 0, 5))
     tab('tex_move', [int(0x80 + k in bc.MOVES or 0x80 + k in bc.MOVES.values()) for k in range(16)])
+
+    open(os.path.join(GEN, 'glide.bin'), 'wb').write(build_glide.build(flat, PERM, tab, tab3, asm))
 
     # monsters and items: their columns, 0 = nothing there
     keep = pickle.load(open(os.path.join(GEN, 'pics.pickle'), 'rb'))

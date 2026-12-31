@@ -16,17 +16,38 @@ boss_check
         sta th_y
         lda th_wall,y
         sta th_lim
-        lda s_pic,x
+        lda gl_p                ; on the way: glide.asm knows
+        bmi +
+        lda g_y
+        sta th_y
+        lda g_lim
+        sta th_lim
++       lda s_pic,x
         .if PIC_BOSS < 255
         cmp #PIC_BOSS
         bcc _no
         cmp #PIC_BOSS + 4
         bcs _no
         pha
+        lda gl_p
+        bpl _way
         lda boss_y,y
         sta th_y
         lda boss_wall,y
-        sta th_lim
+        bra _lim
+_way    lda g_y                 ; half as much again below the middle
+        sec
+        sbc #64
+        lsr a
+        adc g_y
+        sta th_y
+        lda g_lim
+        lsr a
+        adc g_lim
+        cmp #65
+        bcc _lim
+        lda #64
+_lim    sta th_lim
         pla
         cmp #PIC_BOSS + 1       ; attacking: three pictures, one after the other
         bne _no

@@ -22,7 +22,9 @@
 ; Bank 5: the splash picture, then the recorded sound that is playing
 ; Attic RAM, megabytes:
 ;   $80 pictures, textures, palettes, levels, songs (tools\build_m65.py)
-;   $81 recorded sounds       $82 the big textures, stretched (tex_init)
+;   $81 recorded sounds
+;   $82 the big textures, stretched (tex_init); from $80000 on what glide_init works from
+;   $83-$87 the places the glide passes, two banks each (glide.asm)
 
 SCREEN  = $a000                 ; game screen (only text rows 17-24 are shown)
 SCREEN2 = $a400                 ; full-screen text pages (title, inventory, ...)

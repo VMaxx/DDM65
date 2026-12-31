@@ -17,8 +17,8 @@ FD_TRACK = $d084
 FD_SECT = $d085                 ; 1-10
 FD_SIDE = $d086
 FD_DATA = $d087
-FD_IN   = $10                   ; commands: head one track in, one track out (to 0)
-FD_OUT  = $18
+FD_IN   = $18                   ; commands: head one track in, one track out (to 0), as in
+FD_OUT  = $10                   ; the C65 specification. Xemu does not mind if they are swapped
 
 dk_open lda #$60
         sta FD_CTRL
@@ -111,12 +111,14 @@ dk_read jsr dk_go
         and #$18
         bne dk_err
         ldy #0
--       lda FD_DATA
+-       jsr dk_slow
+        lda FD_DATA
         sta (dk_ptr),y
         iny
         bne -
         inc dk_ptr+1
--       lda FD_DATA
+-       jsr dk_slow
+        lda FD_DATA
         sta (dk_ptr),y
         iny
         bne -
@@ -125,18 +127,25 @@ dk_read jsr dk_go
         rts
 dk_err  sec
         rts
+dk_slow jsr +                   ; F011 needs a moment to go to the next byte of its buffer:
++       rts                     ; without it a C65 gives many of them twice (at 40 MHz this is as slow as the ROM)
 
 dk_write
         jsr dk_go
-        lda #$01
+        lda #$01                ; buffer pointers to the start: they stay there, until
+        sta FD_CMD              ; another command lets them go
+        lda #0
         sta FD_CMD
+        jsr dk_wait
         ldy #0
--       lda (dk_ptr),y
+-       jsr dk_slow
+        lda (dk_ptr),y
         sta FD_DATA
         iny
         bne -
         inc dk_ptr+1
--       lda (dk_ptr),y
+-       jsr dk_slow
+        lda (dk_ptr),y
         sta FD_DATA
         iny
         bne -

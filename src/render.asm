@@ -10,6 +10,7 @@ render
         .endif
         jsr build_view
         jsr mark_explored
+        jsr gl_step             ; on the way there? (glide.asm)
         jsr cast_view
         lda mmforce
         bne +
@@ -26,7 +27,13 @@ render
         cmp mm_ll
         beq ++
 +       jsr draw_minimap
-+       jsr draw_things         ; monsters and items (things.asm)
++       lda gl_p
+        bmi +
+        jsr gl_things           ; monsters and items
+        lda #1                  ; and the next picture is due
+        sta redraw
+        jmp gfx_commit
++       jsr draw_things         ; (things.asm)
         jmp gfx_commit          ; hand it all to the interrupt (m65.asm)
 
 ; cellat: X=x Y=y on current level -> A = cell byte, cp -> cell, Y = 0

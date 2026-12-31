@@ -298,6 +298,8 @@ page_help
         .null "WHILE THE HERO IN FRONT IS ALIVE."
         .byte 21, 1, 12
         .null "KEEP FOOD, WATER AND LIGHT TOPPED UP."
+        .byte 22, 1, 12
+        .null "P TURNS GLIDING ON AND OFF."
         .byte 23, 13, 7
         .null "PRESS ANY KEY"
         .byte $ff
